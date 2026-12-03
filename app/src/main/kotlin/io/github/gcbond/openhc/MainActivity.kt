@@ -127,13 +127,19 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         CarHome.attach(this)
-        // 记下底部导航栏的实际高度（不管此刻显不显示），「全屏显示」关时按它让出画面、算声明尺寸。
-        window.decorView.post {
-            val insets = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView) ?: return@post
-            val bar = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
-            if (bar > 0) io.github.gcbond.openhc.connection.DisplayArea.measuredNavigationBarHeight = bar
-            recordWindowArea()
-        }
+        window.decorView.post { recordAreas() }
+    }
+
+    /**
+     * 量两块区域，连接时按「全屏显示」开/关各取一块：窗口（全屏投屏时投屏视图就是它）和首页内容区
+     * （不全屏时能用的就是它）。投屏页在显示时内容区可能是整块窗口，不量。
+     */
+    private fun recordAreas() {
+        recordWindowArea()
+        if (io.github.gcbond.openhc.connection.DisplayArea.projectionVisible) return
+        val content = window.decorView.findViewById<android.view.View>(android.R.id.content) ?: return
+        if (content.width <= 0 || content.height <= 0) return
+        io.github.gcbond.openhc.connection.DisplayArea.onContentArea(this, content.width, content.height)
     }
 
     /** 车机切昼夜（uiMode 配置，清单里声明了不重建界面）：跟随模式下界面跟着换。 */
@@ -214,7 +220,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         // 窗口大小变了（车机切分屏、转屏、系统栏增减）就重新记一次；投屏页自己的布局由投屏视图实测。
-        window.decorView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> recordWindowArea() }
+        window.decorView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> recordAreas() }
         if (savedInstanceState == null) handleLaunch(intent)
     }
 

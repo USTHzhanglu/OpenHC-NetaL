@@ -182,27 +182,23 @@ object DisplayPlan {
 
     /**
      * 声明用的屏幕参数，按可信度依次取：
-     * 1. 实测的投屏区域 [measured]（沉浸式布局后的真实像素，最准；没量到时为空）；
-     * 2. Activity 窗口 [window]（连接前就能拿到，沉浸式时投屏视图就是这块窗口）；
+     * 1. 实测的投屏区域 [measured]（最准，但要投过一次屏才有，而且只对同一种「全屏显示」设置有效）；
+     * 2. 全屏取 Activity 窗口 [window]；不全屏取首页内容区 [content]（系统栏已经让出去了，不用再减）；
      * 3. 整块屏。
-     * 后两者在「全屏显示」关时再让出底部导航栏 [navigationBarHeight] 像素。整屏变了（换屏、改分辨率）旧值作废。
+     * 取到的区域要是比整屏还大、或者量它时的整屏已经变了，就作废退回下一档。
      */
     fun usableScreen(
         screen: ScreenSpec,
         fullScreen: Boolean,
-        navigationBarHeight: Int,
         window: WindowArea?,
+        content: WindowArea?,
         measured: ProjectionArea?,
     ): ScreenSpec {
         measured?.takeIf { it.isUsableFor(screen, fullScreen) }?.let {
             return screen.copy(width = it.width, height = it.height)
         }
-        val usable = window?.takeIf { it.isUsableFor(screen) }
-            ?.let { screen.copy(width = it.width, height = it.height) }
-            ?: screen
-        if (fullScreen) return usable
-        val height = (usable.height - navigationBarHeight).coerceAtLeast(1) and 1.inv()
-        return usable.copy(height = height)
+        val area = (if (fullScreen) window else content)?.takeIf { it.isUsableFor(screen) }
+        return area?.let { screen.copy(width = it.width, height = it.height) } ?: screen
     }
 
     /**

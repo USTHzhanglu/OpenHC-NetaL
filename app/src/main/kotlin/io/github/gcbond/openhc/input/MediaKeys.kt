@@ -14,11 +14,12 @@ import io.github.gcbond.openhc.platform.media.MediaKeySession
 /**
  * 车机的方向盘、媒体键转给手机（全进程唯一；有线和无线同时只有一个连接）。日志标签 `OpenHC-Keys`。
  *
- * 两个入口共用一个 [MediaKeyForwarder]（配对按下抬起、去掉重复）：
+ * 三个入口共用一个 [MediaKeyForwarder]（配对按下抬起、去掉重复）：
  * - **前台窗口**：主界面先把按键交给 [onWindowKey]，是媒体键、又有能发键的连接就吃掉并转给手机；
  * - **媒体按钮会话**（[MediaKeySession]）：补本应用不在前台（例如回到车机桌面）的情况。只在「按键已就绪」且
  *   「我们替手机拿着媒体焦点」时存在；长期失去媒体焦点（车机收音机等）、手机放弃焦点、连接结束时关掉，
- *   方向盘键交还车机。
+ *   方向盘键交还车机；
+ * - **外部来源**（[onExternalCommand]）：没有按下抬起的点按（厂商方控广播），转不转和媒体按钮会话一样。
  *
  * 连接这边：手机选回了按键、接受了 PLAY 后调 [ready]，收尾时调 [gone]；音频焦点的变化经 [mediaFocus] 报进来
  * （可以早于 [ready]）。公开方法任意线程可调，状态都在主线程上改；[onWindowKey] 只在主线程上调。
@@ -124,6 +125,20 @@ object MediaKeys {
     fun onWindowKey(event: KeyEvent): Boolean {
         if (event.keyCode !in MediaKeyForwarder.KEY_CODES) return false
         return handle(event, MediaKeyForwarder.Source.WINDOW)
+    }
+
+    fun onExternalCommand(command: MediaKeyForwarder.Command) {
+        main.post {
+            val current = target ?: return@post
+            val label = MediaKeyForwarder.label(command.keyCode)
+            if (!current.keysReady || !current.mediaFocus) {
+                Log.d(TAG, "收到$label，来自方控广播：还没就绪或没拿着媒体焦点，不转")
+                return@post
+            }
+            val result = forwarder.onCommand(command)
+            Log.i(TAG, "收到$label，来自方控广播：${result.note}")
+            deliver(result)
+        }
     }
 
     // ---------------- 主线程 ----------------

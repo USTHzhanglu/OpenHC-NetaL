@@ -6,6 +6,7 @@ import io.github.gcbond.openhc.connection.Phase
 import io.github.gcbond.openhc.diagnostics.LogRecorder
 import io.github.gcbond.openhc.startup.BootStart
 import io.github.gcbond.openhc.startup.ProjectionSurfacer
+import io.github.gcbond.openhc.vendor.Vendor
 import io.github.gcbond.openhc.wireless.LePairingNames
 import io.github.gcbond.openhc.wifi.CarHotspotAuto
 import io.github.gcbond.openhc.wifi.ScanPause
@@ -68,6 +69,7 @@ class OpenHcApp : Application() {
         scanPause.recover("应用启动")
         // 上次自动打开的车机热点没来得及关：现在关掉。
         carHotspotAuto.recover("应用启动")
+        Vendor.install(this)
     }
 
     private companion object {

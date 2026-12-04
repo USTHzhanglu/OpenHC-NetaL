@@ -65,18 +65,8 @@ class AppSettings(context: Context) {
         }
 
     /**
-     * 首页内容区的实际像素（`宽,高,整屏宽,整屏高`，见 DisplayArea.onContentArea）；没量到为 null。
-     * 内容区已经让出了系统栏，正好是投屏页「不全屏」时能用的那块，连接前量到就直接按它声明。
-     */
-    var contentArea: String?
-        get() = prefs.getString(KEY_CONTENT_AREA, null)?.takeIf { it.isNotBlank() }
-        set(value) = prefs.edit {
-            if (value.isNullOrBlank()) remove(KEY_CONTENT_AREA) else putString(KEY_CONTENT_AREA, value)
-        }
-
-    /**
      * Activity 窗口的实际像素，存成 `宽,高,整屏宽,整屏高`（见 DisplayArea.onWindowArea）；没量到为 null。
-     * 全屏投屏时投屏视图就是这块窗口；不全屏时用上面的内容区。
+     * 连接前就能拿到，第一次连接按它声明就对了；投屏视图的实测值更准，会盖过它。
      */
     var windowArea: String?
         get() = prefs.getString(KEY_WINDOW_AREA, null)?.takeIf { it.isNotBlank() }
@@ -95,6 +85,5 @@ class AppSettings(context: Context) {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_PROJECTION_AREA = "projection_area"
         const val KEY_WINDOW_AREA = "window_area"
-        const val KEY_CONTENT_AREA = "content_area"
     }
 }

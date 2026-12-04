@@ -6,6 +6,8 @@
 
 - 车机按键服务不派标准 `KeyEvent`，而是广播 `hozon.intent.action.SWC_MEDIA_KEY`，整数键码放在 `KeyEvent.keyCode`。
 - 方向盘只有上一首（88）、下一首（87）；没有独立的播放/暂停，播放/暂停只能从手机或车机界面点。
+- 只转这两个键。播放/暂停、停止不转：车机的蓝牙播放器、本地播放器界面也在这条广播上发 126/127，
+  转发给 HiCar 会变成和车机抢焦点，最后两边都没声音。
 - 这条广播第三方应用能收到：开源播放器[吒友爱听](https://github.com/neta-is-ok/neta-car-music)就是动态注册
   （导出接收器、无权限要求），可对照它的 `NetaMediaController`。
 - 车机自己的收音机、本地媒体也会处理同一个键。所以转不转由 `MediaKeys.onExternalCommand` 判断：按键已就绪、

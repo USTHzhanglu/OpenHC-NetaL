@@ -50,14 +50,13 @@ object NetaSteeringKeys {
         }
     }
 
-    /** 车机广播的键码 → 播放控制命令；不认识的（音量、静音、导航键等）返回 null，留给车机。 */
+    /**
+     * 车机广播的键码 → 播放控制命令。只转上一首、下一首：播放/暂停、停止是车机当前音源（蓝牙播放器等）
+     * 的界面也在发的键，转发给 HiCar 会和车机抢焦点，最后两边都没声音。
+     */
     private fun commandOf(code: Int): MediaKeyForwarder.Command? = when (code) {
         KeyEvent.KEYCODE_MEDIA_NEXT -> MediaKeyForwarder.Command.NEXT
         KeyEvent.KEYCODE_MEDIA_PREVIOUS -> MediaKeyForwarder.Command.PREVIOUS
-        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> MediaKeyForwarder.Command.PLAY_PAUSE
-        KeyEvent.KEYCODE_MEDIA_PLAY -> MediaKeyForwarder.Command.PLAY
-        KeyEvent.KEYCODE_MEDIA_PAUSE -> MediaKeyForwarder.Command.PAUSE
-        KeyEvent.KEYCODE_MEDIA_STOP -> MediaKeyForwarder.Command.STOP
         else -> null
     }
 }

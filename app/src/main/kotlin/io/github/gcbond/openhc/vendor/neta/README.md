@@ -1,6 +1,7 @@
 # 哪吒（NETA / hozon）车机适配
 
-车型：`HZEP32`（`Build.MODEL`）。入口 `NetaVendorAdapter`，只装一个东西：方向盘媒体键（`NetaSteeringKeys`）。
+车型：`HZEP32`（`Build.MODEL`）。入口 `NetaVendorAdapter`，装两样：方向盘媒体键（`NetaSteeringKeys`）、
+窗口全屏（`NetaFullScreen`）。
 
 ## 方向盘媒体键
 
@@ -27,3 +28,14 @@
 ```
 
 没有「方控广播」这一行，说明广播没到应用（检查是不是主用户、或车机版本改了 action）。
+
+## 窗口全屏（盖住车机侧边栏）
+
+车机的 `WindowManager.LayoutParams` 多一个 `splitState` 字段（原生安卓没有）：`1` = 铺满整块面板、盖住
+车机侧边栏；`0` = 分屏，应用只占面板上一块（实测 `1314x1074 @(600,6)`，整块是 `1920x1080`）。
+
+`NetaFullScreen` 在 Activity 创建时（`setContentView` 之前）反射写这个值，再 `setAttributes` 重排；设置里
+改了「全屏显示」也会立刻重写一次。取不到字段就跳过。
+
+验证：诊断日志里 `splitState：0 → 1`、窗口从 `1314x1074@(600,6)` 变成 `1920x1080@(0,0)`，车机自己还有一行
+`Activity: setSplitScreen: splitState:1`。

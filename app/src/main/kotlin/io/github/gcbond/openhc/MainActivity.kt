@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import io.github.gcbond.openhc.audio.MicPermission
@@ -144,9 +145,15 @@ class MainActivity : ComponentActivity() {
         applyTheme()
     }
 
-    /** 界面深浅色：默认跟随车机昼夜（uiMode），设置里固定过就按固定的；窗口底色和状态栏图标一起换。 */
+    /** 界面深浅色：默认跟随车机昼夜，设置里固定过就按固定的；顺带把车机的昼夜告诉手机。 */
     private fun applyTheme() {
-        applyDark(settings.themeMode.isDark(isSystemNight(resources.configuration.uiMode)), window)
+        val uiMode = resources.configuration.uiMode
+        val night = isSystemNight(uiMode)
+        val dark = settings.themeMode.isDark(night)
+        Log.i(TAG, "车机昼夜：${if (night) "黑夜" else "白天"}（uiMode=$uiMode，主题设置 ${settings.themeMode}，界面${if (dark) "深色" else "浅色"}）")
+        applyDark(dark, window)
+        controller.sendDayNight(night)
+        wireless.sendDayNight(night)
     }
 
     /**
@@ -389,6 +396,12 @@ private fun AppRoot(
         screen = Screen.SETTINGS
     }
 
+    // 投屏开始时补发一次昼夜；night 不当键，免得切昼夜时和 applyTheme 重复发。
+    val night = isSystemNight(LocalConfiguration.current.uiMode)
+    LaunchedEffect(state.phase, wState.phase) {
+        if (state.phase == Phase.PROJECTING) controller.sendDayNight(night)
+        if (wState.phase == WirelessPhase.PROJECTING) wireless.sendDayNight(night)
+    }
     LaunchedEffect(state.phase, state.attempt, wState.phase, wState.attempt) {
         when {
             wirelessProjecting && autoShownWireless != wState.attempt -> {

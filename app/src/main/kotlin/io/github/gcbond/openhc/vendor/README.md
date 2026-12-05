@@ -10,6 +10,8 @@ OpenHC 本身不认识任何具体车机；针对车机的适配都放在这个�
   - 查到就反射建实例、调 `install`；
   - 查不到就什么都不装，按通用逻辑跑。
 - 适配类必须加 `@Keep`，否则混淆后按类名找不到。
+- 适配还可以实现 `WindowModeAdapter`（可选）：设置里改了「全屏显示」会通过 `Vendor.onFullScreenChanged()`
+  叫到它，让它立刻切车机窗口模式；不实现就什么都不做。
 
 ## 加一台车
 
@@ -21,9 +23,10 @@ OpenHC 本身不认识任何具体车机；针对车机的适配都放在这个�
 
 | 车型 | 目录 | 用到的核心入口 |
 |---|---|---|
-| HZEP32 | [neta](neta/) | `MediaKeys.onExternalCommand` |
+| HZEP32 | [neta](neta/) | `MediaKeys.onExternalCommand`、`Vendor.onFullScreenChanged` |
 
 ## 对上游的改动
 
-`OpenHcApp.onCreate` 一行 `Vendor.install(this)`、`vendor.properties` 一行、`MediaKeys.onExternalCommand`（通用入口）。
+`OpenHcApp.onCreate` 一行 `Vendor.install(this)`、`vendor.properties` 一行、`MediaKeys.onExternalCommand`（通用入口）、
+`Vendor.onFullScreenChanged`（通用入口，设置页「全屏显示」改动时调）。
 其余都在各适配目录里。

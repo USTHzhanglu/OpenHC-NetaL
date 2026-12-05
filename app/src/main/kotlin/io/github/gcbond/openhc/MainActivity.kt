@@ -127,11 +127,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         CarHome.attach(this)
-        // 记下底部导航栏的实际高度（不管此刻显不显示），「全屏显示」关时按它让出画面、算声明尺寸。
+        // 记下状态栏、导航栏的实际高度（不管此刻显不显示），「全屏显示」关时按它们让出画面、算声明尺寸。
         window.decorView.post {
             val insets = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView) ?: return@post
-            val bar = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
-            if (bar > 0) io.github.gcbond.openhc.connection.DisplayArea.measuredNavigationBarHeight = bar
+            val status = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+            val nav = insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            if (status > 0) io.github.gcbond.openhc.connection.DisplayArea.measuredStatusBarHeight = status
+            if (nav > 0) io.github.gcbond.openhc.connection.DisplayArea.measuredNavigationBarHeight = nav
             recordWindowArea()
         }
     }

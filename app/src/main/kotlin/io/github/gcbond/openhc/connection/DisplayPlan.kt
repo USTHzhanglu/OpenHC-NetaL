@@ -185,12 +185,13 @@ object DisplayPlan {
      * 1. 实测的投屏区域 [measured]（沉浸式布局后的真实像素，最准；没量到时为空）；
      * 2. Activity 窗口 [window]（连接前就能拿到，沉浸式时投屏视图就是这块窗口）；
      * 3. 整块屏。
-     * 后两者在「全屏显示」关时再让出底部导航栏 [navigationBarHeight] 像素。整屏变了（换屏、改分辨率）旧值作废。
+     * 后两者在「全屏显示」关时再让出系统栏 [systemBarsHeight] 像素（顶部状态栏 + 底部导航栏）；整屏变了
+     * （换屏、改分辨率）旧值作废。
      */
     fun usableScreen(
         screen: ScreenSpec,
         fullScreen: Boolean,
-        navigationBarHeight: Int,
+        systemBarsHeight: Int,
         window: WindowArea?,
         measured: ProjectionArea?,
     ): ScreenSpec {
@@ -201,7 +202,7 @@ object DisplayPlan {
             ?.let { screen.copy(width = it.width, height = it.height) }
             ?: screen
         if (fullScreen) return usable
-        val height = (usable.height - navigationBarHeight).coerceAtLeast(1) and 1.inv()
+        val height = (usable.height - systemBarsHeight).coerceAtLeast(1) and 1.inv()
         return usable.copy(height = height)
     }
 

@@ -7,7 +7,6 @@ import android.content.ContextWrapper
 import android.graphics.Color
 import android.os.Looper
 import android.util.AttributeSet
-import android.util.Log
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -16,6 +15,7 @@ import android.view.Window
 import android.widget.FrameLayout
 import io.github.gcbond.openhc.connection.DisplayArea
 import io.github.gcbond.openhc.core.hisight.HiSightInput
+import io.github.gcbond.openhc.platform.log.Log
 import io.github.gcbond.openhc.platform.media.DisplayRefreshRate
 import io.github.gcbond.openhc.platform.media.TouchMapper
 import io.github.gcbond.openhc.platform.media.VideoDecoder
@@ -164,7 +164,7 @@ class ProjectionView @JvmOverloads constructor(
         val declaredHeight = DisplayArea.declaredHeight
         Log.i(
             TAG,
-            "投屏区域 ${width}x$height，本次声明画布 ${declaredWidth}x$declaredHeight" +
+            "投屏区域 ${width}x$height（全屏${if (fullScreen) "开" else "关"}），本次声明画布 ${declaredWidth}x$declaredHeight" +
                 if (declaredWidth > 0 && (width != declaredWidth || height != declaredHeight)) "（不一致：按实测区域声明要下次连接才生效）" else "",
         )
     }

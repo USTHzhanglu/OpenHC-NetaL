@@ -5,8 +5,9 @@ import android.content.Context
 import io.github.gcbond.openhc.settings.AppSettings
 
 /**
- * 投屏画面区域：「全屏显示」开时是整块屏幕；关时保留系统底部导航栏，画面让出它的位置（比如车机装了常驻
- * 悬浮底栏，全屏时会被它挡住）。声明给手机的屏幕尺寸必须和画面区域一致，手机才按它编码、不拉伸。
+ * 投屏画面区域：「全屏显示」开时是整块屏幕；关时让出顶部状态栏和底部导航栏，画面正好落在它们之间（车机的
+ * 状态栏浮在应用上面、底部导航栏常驻时，不让位就会盖住画面）。声明给手机的屏幕尺寸必须和画面区域一致，
+ * 手机才按它编码、不拉伸。
  *
  * 有的车机还会把屏幕的一部分留给系统（侧边栏等），应用窗口根本拿不到那一块：只看整屏尺寸会把画布声明得比
  * 投屏视图宽，手机按 16:9 编码，画面放进更窄的视图里就上下留黑边。所以：
@@ -27,6 +28,14 @@ internal object DisplayArea {
     @Volatile
     var measuredNavigationBarHeight: Int = 0
 
+    /**
+     * 实测的顶部状态栏高度（像素，不管它此刻显不显示）；0 表示还没测到。由界面拿到窗口插入量时记下。
+     *
+     * 不全屏时画面让出它：有的车机把状态栏浮在应用上面、窗口不缩，不扣掉这一截画面顶部就画到状态栏下面。
+     */
+    @Volatile
+    var measuredStatusBarHeight: Int = 0
+
     /** 这次连接声明给手机的画布（像素），只用来和实测的投屏区域对照、打日志。 */
     @Volatile
     var declaredWidth: Int = 0
@@ -41,7 +50,7 @@ internal object DisplayArea {
     @Volatile
     var projectionVisible: Boolean = false
 
-    /** 声明用的屏幕参数：优先用实测的投屏区域或 Activity 窗口，见 [DisplayPlan.usableScreen]。 */
+    /** 声明用的屏幕参数：优先用实测的投屏区域或 Activity 窗口；不全屏时再让出状态栏和导航栏。 */
     fun screenFor(context: Context, fullScreen: Boolean): ScreenSpec {
         val settings = AppSettings(context)
         val measured = settings.projectionArea?.let { ProjectionArea.parse(it) }
@@ -49,7 +58,7 @@ internal object DisplayArea {
         return DisplayPlan.usableScreen(
             screen = DeviceInfo.screen(context),
             fullScreen = fullScreen,
-            navigationBarHeight = navigationBarHeight(context),
+            systemBarsHeight = statusBarHeight(context) + navigationBarHeight(context),
             window = window,
             measured = measured,
         )
@@ -92,6 +101,14 @@ internal object DisplayArea {
     fun navigationBarHeight(context: Context): Int {
         measuredNavigationBarHeight.takeIf { it > 0 }?.let { return it }
         val id = context.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        return if (id != 0) context.resources.getDimensionPixelSize(id) else 0
+    }
+
+    /** 顶部状态栏高度：优先用实测值；没有时退回系统资源里的默认高度（它不一定等于实际插入量，只作兜底）。 */
+    @SuppressLint("DiscouragedApi", "InternalInsetResource")
+    fun statusBarHeight(context: Context): Int {
+        measuredStatusBarHeight.takeIf { it > 0 }?.let { return it }
+        val id = context.resources.getIdentifier("status_bar_height", "dimen", "android")
         return if (id != 0) context.resources.getDimensionPixelSize(id) else 0
     }
 }

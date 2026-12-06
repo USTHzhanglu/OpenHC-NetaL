@@ -6,12 +6,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.gcbond.openhc.R
 import io.github.gcbond.openhc.connection.DisplayPlan
 import io.github.gcbond.openhc.connection.ScreenSpec
 import io.github.gcbond.openhc.settings.AppSettings
+import io.github.gcbond.openhc.vendor.Vendor
 
 /**
  * 设置页「画面」一组：帧率、界面大小、清晰度、全屏显示。分辨率不给选，一律按屏幕实际尺寸。改动在下次连接时生效。
@@ -66,7 +66,7 @@ internal fun UiScaleSetting(settings: AppSettings) {
     }
 }
 
-/** 「全屏显示」开关：关掉后保留底部导航栏，画面让出它的位置。改动在下次连接时生效。 */
+/** 「全屏显示」开关：关掉后保留底部导航栏，画面让出它的位置。画面尺寸下次连接生效；车机窗口模式立刻切。 */
 @Composable
 internal fun FullScreenSetting(settings: AppSettings) {
     var on by remember { mutableStateOf(settings.fullScreen) }
@@ -78,5 +78,6 @@ internal fun FullScreenSetting(settings: AppSettings) {
     ) {
         on = it
         settings.fullScreen = it
+        Vendor.onFullScreenChanged()
     }
 }

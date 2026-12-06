@@ -10,6 +10,11 @@ fun interface VendorAdapter {
     fun install(context: Context)
 }
 
+/** 可选：改了「全屏显示」就立刻调整车机窗口模式；不实现就当没这回事。 */
+interface WindowModeAdapter {
+    fun onFullScreenChanged()
+}
+
 /**
  * 厂商适配的注册表。OpenHC 不认识具体车机：启动时读 `vendor.properties` 这张表（[Build.MODEL] → 适配类），
  * 查到哪个就装哪个；查不到就什么都不装，按通用逻辑跑。
@@ -17,6 +22,9 @@ fun interface VendorAdapter {
 object Vendor {
     private const val TAG = "OpenHC-Vendor"
     private const val TABLE = "vendor.properties"
+
+    @Volatile
+    private var adapter: VendorAdapter? = null
 
     fun install(context: Context) {
         val app = context.applicationContext ?: context
@@ -26,12 +34,18 @@ object Vendor {
             return
         }
         try {
-            val adapter = Class.forName(className).getDeclaredConstructor().newInstance() as VendorAdapter
-            Log.i(TAG, "厂商适配：${adapter.javaClass.simpleName}（$model）")
-            adapter.install(app)
+            val created = Class.forName(className).getDeclaredConstructor().newInstance() as VendorAdapter
+            Log.i(TAG, "厂商适配：${created.javaClass.simpleName}（$model）")
+            created.install(app)
+            adapter = created
         } catch (e: Exception) {
             Log.w(TAG, "厂商适配 $className 启动失败（${e.javaClass.simpleName}：${e.message}）")
         }
+    }
+
+    /** 设置里改了「全屏显示」：交给适配立刻生效，没装适配就什么都不做。 */
+    fun onFullScreenChanged() {
+        (adapter as? WindowModeAdapter)?.onFullScreenChanged()
     }
 
     private fun table(): Map<String, String> {
